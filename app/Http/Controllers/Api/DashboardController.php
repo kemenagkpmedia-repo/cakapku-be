@@ -47,17 +47,7 @@ class DashboardController extends BaseController
                     ], 403);
                 }
 
-                // Helper to get descendant IDs
-                $getDescendantIds = function ($parentId) use (&$getDescendantIds) {
-                    $ids = [$parentId];
-                    $children = \App\Models\Satker::where('parent_id', $parentId)->pluck('id')->toArray();
-                    foreach ($children as $childId) {
-                        $ids = array_merge($ids, $getDescendantIds($childId));
-                    }
-                    return $ids;
-                };
-
-                $allowedSatkerIds = $getDescendantIds($satker->id);
+                $allowedSatkerIds = $satker->getDescendantIds();
                 $query->whereIn('id_satker', $allowedSatkerIds)
                       ->where('id', '!=', $pimpinan->id);
             }

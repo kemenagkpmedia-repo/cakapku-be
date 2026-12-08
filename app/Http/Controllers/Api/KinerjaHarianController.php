@@ -277,17 +277,7 @@ class KinerjaHarianController extends BaseController
                     ], 403);
                 }
 
-                // Helper to get descendant IDs
-                $getDescendantIds = function ($parentId) use (&$getDescendantIds) {
-                    $ids = [$parentId];
-                    $children = \App\Models\Satker::where('parent_id', $parentId)->pluck('id')->toArray();
-                    foreach ($children as $childId) {
-                        $ids = array_merge($ids, $getDescendantIds($childId));
-                    }
-                    return $ids;
-                };
-
-                $allowedSatkerIds = $getDescendantIds($satker->id);
+                $allowedSatkerIds = $satker->getDescendantIds();
                 $query->whereIn('id_satker', $allowedSatkerIds);
             }
 
@@ -348,16 +338,7 @@ class KinerjaHarianController extends BaseController
                 } elseif ($user->isActiveRole('PIMPINAN', $request)) {
                     $satkerDipimpin = $user->satker_dipimpin;
                     if ($satkerDipimpin) {
-                        // Check if targetUser's satker is same or descendant of satkerDipimpin
-                        $getDescendantIds = function ($parentId) use (&$getDescendantIds) {
-                            $ids = [$parentId];
-                            $children = \App\Models\Satker::where('parent_id', $parentId)->pluck('id')->toArray();
-                            foreach ($children as $childId) {
-                                $ids = array_merge($ids, $getDescendantIds($childId));
-                            }
-                            return $ids;
-                        };
-                        $allowedSatkerIds = $getDescendantIds($satkerDipimpin->id);
+                        $allowedSatkerIds = $satkerDipimpin->getDescendantIds();
                         $allowed = in_array($targetUser->id_satker, $allowedSatkerIds);
                     }
                 }
@@ -547,15 +528,7 @@ class KinerjaHarianController extends BaseController
                 } elseif ($user->isActiveRole('PIMPINAN', $request)) {
                     $satkerDipimpin = $user->satker_dipimpin;
                     if ($satkerDipimpin) {
-                        $getDescendantIds = function ($parentId) use (&$getDescendantIds) {
-                            $ids = [$parentId];
-                            $children = \App\Models\Satker::where('parent_id', $parentId)->pluck('id')->toArray();
-                            foreach ($children as $childId) {
-                                $ids = array_merge($ids, $getDescendantIds($childId));
-                            }
-                            return $ids;
-                        };
-                        $allowedSatkerIds = $getDescendantIds($satkerDipimpin->id);
+                        $allowedSatkerIds = $satkerDipimpin->getDescendantIds();
                         $allowed = in_array($targetUser->id_satker, $allowedSatkerIds);
                     }
                 }

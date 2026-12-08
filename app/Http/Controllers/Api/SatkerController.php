@@ -24,7 +24,14 @@ class SatkerController extends BaseController
     public function index()
     {
         try {
-            return response()->json(Satker::with(['pimpinan', 'parent'])->get());
+            $satkers = Satker::with(['pimpinan', 'parent'])->get();
+            $satkers->each(function ($satker) {
+                if ($satker->pimpinan) {
+                    $satker->pimpinan->setAppends(['foto_url']);
+                }
+            });
+
+            return response()->json($satkers);
         } catch (Exception $e) {
             return response()->json([
                 'message' => 'Gagal mengambil data Satker.',
@@ -130,6 +137,12 @@ class SatkerController extends BaseController
                 'parent_id' => 'nullable|integer|exists:satkers,id',
                 'level' => 'nullable|integer|min:0',
             ]);
+
+            if (isset($data['parent_id']) && (int) $data['parent_id'] === (int) $id) {
+                return response()->json([
+                    'message' => 'Satker tidak dapat menjadi parent bagi dirinya sendiri.',
+                ], 422);
+            }
 
             // Automatically recalculate level if parent_id changed and level is not provided
             if (isset($data['parent_id']) && (!isset($data['level']) || $data['level'] === null)) {

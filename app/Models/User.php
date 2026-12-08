@@ -67,14 +67,18 @@ class User extends Authenticatable
 
         // Jika user saat ini bukan pimpinan satker tersebut, atasannya adalah pimpinan satker tersebut
         if ($satker->id_pimpinan && $satker->id_pimpinan != $this->id) {
-            return User::find($satker->id_pimpinan);
+            $atasan = User::find($satker->id_pimpinan);
+            return $atasan ? $atasan->setAppends([]) : null;
         }
 
         // Jika user saat ini adalah pimpinan satker tersebut, atasannya adalah pimpinan dari parent satker
+        $visited = [$satker->id];
         $parent = $satker->parent;
-        while ($parent) {
-            if ($parent->id_pimpinan) {
-                return User::find($parent->id_pimpinan);
+        while ($parent && !in_array($parent->id, $visited, true)) {
+            $visited[] = $parent->id;
+            if ($parent->id_pimpinan && $parent->id_pimpinan != $this->id) {
+                $atasan = User::find($parent->id_pimpinan);
+                return $atasan ? $atasan->setAppends([]) : null;
             }
             $parent = $parent->parent;
         }

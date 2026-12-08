@@ -42,14 +42,34 @@ class Satker extends Model
     }
 
     /**
-     * Mendapatkan semua ID satker bawahan secara rekursif termasuk satker itu sendiri.
+     * Mendapatkan semua ID satker bawahan secara iteratif termasuk satker itu sendiri (aman dari siklus parent_id).
      */
     public function getDescendantIds()
     {
-        $ids = [$this->id];
-        foreach ($this->children as $child) {
-            $ids = array_merge($ids, $child->getDescendantIds());
+        $byParent = self::query()
+            ->select(['id', 'parent_id'])
+            ->get()
+            ->groupBy('parent_id');
+
+        $ids = [];
+        $visited = [];
+        $queue = [$this->id];
+
+        while (!empty($queue)) {
+            $currentId = array_shift($queue);
+            if (isset($visited[$currentId])) {
+                continue;
+            }
+            $visited[$currentId] = true;
+            $ids[] = $currentId;
+
+            foreach ($byParent->get($currentId, []) as $child) {
+                if (!isset($visited[$child->id])) {
+                    $queue[] = $child->id;
+                }
+            }
         }
+
         return $ids;
     }
 }
